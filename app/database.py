@@ -26,7 +26,15 @@ def get_engine() -> AsyncEngine:
     Create and configure the async database engine.
     Uses different configurations for SQLite vs PostgreSQL.
     """
-    is_sqlite = settings.database_url.startswith("sqlite")
+    db_url = settings.database_url
+    
+    # Convert postgresql:// to postgresql+asyncpg:// for async support
+    if db_url.startswith("postgresql://"):
+        db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    elif db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
+    
+    is_sqlite = db_url.startswith("sqlite")
     
     engine_kwargs = {
         "echo": settings.debug,
@@ -47,7 +55,7 @@ def get_engine() -> AsyncEngine:
             "pool_recycle": 3600,
         })
     
-    return create_async_engine(settings.database_url, **engine_kwargs)
+    return create_async_engine(db_url, **engine_kwargs)
 
 
 # Create engine instance

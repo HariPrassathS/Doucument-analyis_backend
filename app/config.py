@@ -2,11 +2,10 @@
 Configuration management using Pydantic Settings.
 Loads environment variables with validation and type coercion.
 """
-import os
 from functools import lru_cache
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field
 
 
 class Settings(BaseSettings):
@@ -32,14 +31,11 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(default="sqlite+aiosqlite:///./data/app.db")
     
-    # JWT
-    jwt_secret_key: str = Field(default="change-this-super-secret-key-in-production-32chars")
-    jwt_algorithm: str = Field(default="HS256")
-    access_token_expire_minutes: int = Field(default=15)
-    refresh_token_expire_days: int = Field(default=7)
-    
-    # SECRET_KEY alias (common in many platforms)
-    secret_key: str = Field(default="")
+    # JWT - Use environment variable or default  
+    jwt_secret_key: str = "change-this-super-secret-key-in-production-minimum-32-characters-long"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
     
     # LLM Provider
     llm_provider: str = Field(default="groq")  # openai or groq
@@ -104,17 +100,6 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Check if running in production."""
         return self.app_env.lower() == "production"
-    
-    @model_validator(mode='before')
-    @classmethod
-    def use_secret_key_fallback(cls, values):
-        """Use SECRET_KEY as fallback for jwt_secret_key."""
-        if isinstance(values, dict):
-            # Check env vars directly
-            secret = os.environ.get('SECRET_KEY') or os.environ.get('JWT_SECRET_KEY')
-            if secret and not values.get('jwt_secret_key'):
-                values['jwt_secret_key'] = secret
-        return values
 
 
 @lru_cache()
